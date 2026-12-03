@@ -1,10 +1,16 @@
 let currentAzkarCategory = 'morning';
 let azkarCounters = {};
+let azkarHideCompleted = false;
+let azkarSearchQuery = '';
+let azkarInitialized = false;
 
 function initAzkar() {
-  renderAzkarCategoryTabs();
-  autoSelectAzkarCategory();
   loadAzkarCounters();
+  if (!azkarInitialized) {
+    azkarInitialized = true;
+    autoSelectAzkarCategory();
+  }
+  renderAzkarCategoryTabs();
   renderAzkarCategory(currentAzkarCategory);
 }
 
@@ -32,9 +38,14 @@ function renderAzkarCategoryTabs() {
     btn.dataset.category = cat.id;
     btn.onclick = () => switchAzkarCategory(cat.id);
 
+    const list = HISN_AZKAR[cat.id] || [];
+    const doneCount = list.filter(d => (azkarCounters[`${cat.id}_${d.id}`] || 0) >= d.count).length;
+    const allDone = list.length > 0 && doneCount === list.length;
+
     btn.innerHTML = `
       <span class="cat-icon">${getIcon(cat.icon, '', 16)}</span>
       <span class="cat-name">${cat.name}</span>
+      <span class="cat-badge ${allDone ? 'all-done' : ''}">${doneCount}/${list.length}</span>
     `;
 
     container.appendChild(btn);
@@ -47,6 +58,21 @@ function switchAzkarCategory(categoryId) {
     tab.classList.toggle('active', tab.dataset.category === categoryId);
   });
   renderAzkarCategory(categoryId);
+}
+
+function toggleAzkarHideCompleted() {
+  azkarHideCompleted = !azkarHideCompleted;
+  const btn = document.getElementById('azkar-hide-done-btn');
+  if (btn) {
+    btn.classList.toggle('active', azkarHideCompleted);
+    btn.innerHTML = `${getIcon(azkarHideCompleted ? 'eyeOff' : 'eye', '', 14)}<span>${azkarHideCompleted ? 'إظهار المكتمل' : 'إخفاء المكتمل'}</span>`;
+  }
+  renderAzkarCategory(currentAzkarCategory);
+}
+
+function filterAzkarList(query) {
+  azkarSearchQuery = query.trim();
+  renderAzkarCategory(currentAzkarCategory);
 }
 
 function loadAzkarCounters() {
@@ -64,22 +90,64 @@ function saveAzkarCounters() {
   saveData('azkarCountersToday', azkarCounters);
 }
 
+function updateAzkarProgressSummary() {
+  const azkarList = HISN_AZKAR[currentAzkarCategory] || [];
+  const total = azkarList.length;
+  const completed = azkarList.filter(d => (azkarCounters[`${currentAzkarCategory}_${d.id}`] || 0) >= d.count).length;
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+  const textEl = document.getElementById('azkar-progress-text');
+  const pctEl = document.getElementById('azkar-progress-pct');
+  const fillEl = document.getElementById('azkar-progress-fill');
+
+  if (textEl) textEl.textContent = `أتممت ${completed} من ${total} ذكراً`;
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+
+  const activeTab = document.querySelector(`.azkar-cat-tab[data-category="${currentAzkarCategory}"] .cat-badge`);
+  if (activeTab) {
+    activeTab.textContent = `${completed}/${total}`;
+    activeTab.classList.toggle('all-done', total > 0 && completed === total);
+  }
+}
+
 function renderAzkarCategory(categoryId) {
   const container = document.getElementById('azkar-cards-container');
   if (!container || typeof HISN_AZKAR === 'undefined') return;
 
   container.innerHTML = '';
-  const azkarList = HISN_AZKAR[categoryId] || [];
+  const allList = HISN_AZKAR[categoryId] || [];
+  updateAzkarProgressSummary();
 
-  if (azkarList.length === 0) {
-    container.innerHTML = `<div class="empty-state"><p>لا توجد أذكار في هذا القسم حالياً.</p></div>`;
+  const filteredList = allList.filter(dhikr => {
+    const key = `${categoryId}_${dhikr.id}`;
+    const count = azkarCounters[key] || 0;
+    const isCompleted = count >= dhikr.count;
+
+    if (azkarHideCompleted && isCompleted) return false;
+    if (azkarSearchQuery) {
+      const q = azkarSearchQuery.toLowerCase();
+      return (
+        dhikr.text.toLowerCase().includes(q) ||
+        (dhikr.ref && dhikr.ref.toLowerCase().includes(q)) ||
+        (dhikr.benefit && dhikr.benefit.toLowerCase().includes(q))
+      );
+    }
+    return true;
+  });
+
+  if (filteredList.length === 0) {
+    const msg = allList.length > 0 && azkarHideCompleted && !azkarSearchQuery
+      ? 'ما شاء الله! أتممت جميع أذكار هذا القسم اليوم.'
+      : 'لا توجد أذكار مطابقة لبحثك في هذا القسم.';
+    container.innerHTML = `<div class="empty-state"><p>${msg}</p></div>`;
     return;
   }
 
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
 
-  azkarList.forEach((dhikr) => {
+  filteredList.forEach((dhikr) => {
     const key = `${categoryId}_${dhikr.id}`;
     const count = azkarCounters[key] || 0;
     const isCompleted = count >= dhikr.count;
@@ -89,11 +157,18 @@ function renderAzkarCategory(categoryId) {
     const card = document.createElement('div');
     card.className = `azkar-card ${isCompleted ? 'completed' : ''}`;
     card.id = `azkar-card-${dhikr.id}`;
+    card.onclick = (e) => {
+      if (e.target.closest('.azkar-actions-mini') || e.target.closest('.azkar-tap-counter')) return;
+      incrementAzkar(key, dhikr.count, dhikr.id);
+    };
 
     card.innerHTML = `
       <div class="azkar-card-top">
         <span class="azkar-ref-badge">${dhikr.ref}</span>
         <div class="azkar-actions-mini">
+          <button class="mini-icon-btn" onclick="resetSingleDhikr('${key}', ${dhikr.count}, '${dhikr.id}')" title="تصفير الذكر">
+            ${getIcon('refresh', '', 14)}
+          </button>
           <button class="mini-icon-btn" onclick="copyDhikrText('${dhikr.id}')" title="نسخ الذكر">
             ${getIcon('copy', '', 14)}
           </button>
@@ -115,7 +190,7 @@ function renderAzkarCategory(categoryId) {
       ` : ''}
 
       <div class="azkar-card-bottom">
-        <div class="counter-status-text">
+        <div class="counter-status-text" id="status-${dhikr.id}">
           ${isCompleted ? `
             <span class="completed-label">${getIcon('checkCircle', '', 16)} اكتمل التكرار</span>
           ` : `
@@ -123,20 +198,47 @@ function renderAzkarCategory(categoryId) {
           `}
         </div>
 
-        <button class="azkar-tap-counter ${isCompleted ? 'done' : ''}" onclick="incrementAzkar('${key}', ${dhikr.count}, '${dhikr.id}')">
+        <button class="azkar-tap-counter ${isCompleted ? 'done' : ''}" id="counter-btn-${dhikr.id}" onclick="incrementAzkar('${key}', ${dhikr.count}, '${dhikr.id}')" aria-label="تسبيح الذكر">
           <svg class="tap-svg-ring" viewBox="0 0 60 60">
             <circle class="ring-bg" cx="30" cy="30" r="${radius}"></circle>
-            <circle class="ring-fg" cx="30" cy="30" r="${radius}"
+            <circle class="ring-fg" id="ring-fg-${dhikr.id}" cx="30" cy="30" r="${radius}"
               style="stroke-dasharray: ${circumference}; stroke-dashoffset: ${strokeOffset};">
             </circle>
           </svg>
-          <span class="tap-count-num">${count}</span>
+          <span class="tap-count-num" id="tap-num-${dhikr.id}">${count}</span>
         </button>
       </div>
     `;
 
     container.appendChild(card);
   });
+}
+
+function updateSingleDhikrDOM(key, targetCount, dhikrId) {
+  const count = azkarCounters[key] || 0;
+  const isCompleted = count >= targetCount;
+  const radius = 24;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.min(count / targetCount, 1);
+  const strokeOffset = circumference * (1 - progress);
+
+  const card = document.getElementById(`azkar-card-${dhikrId}`);
+  const statusEl = document.getElementById(`status-${dhikrId}`);
+  const btnEl = document.getElementById(`counter-btn-${dhikrId}`);
+  const ringEl = document.getElementById(`ring-fg-${dhikrId}`);
+  const numEl = document.getElementById(`tap-num-${dhikrId}`);
+
+  if (card) card.classList.toggle('completed', isCompleted);
+  if (btnEl) btnEl.classList.toggle('done', isCompleted);
+  if (ringEl) ringEl.style.strokeDashoffset = strokeOffset;
+  if (numEl) numEl.textContent = count;
+  if (statusEl) {
+    statusEl.innerHTML = isCompleted
+      ? `<span class="completed-label">${getIcon('checkCircle', '', 16)} اكتمل التكرار</span>`
+      : `<span class="remaining-label">المتبقي: ${targetCount - count} من ${targetCount}</span>`;
+  }
+
+  updateAzkarProgressSummary();
 }
 
 function incrementAzkar(key, targetCount, dhikrId) {
@@ -146,18 +248,31 @@ function incrementAzkar(key, targetCount, dhikrId) {
   azkarCounters[key] = current + 1;
   saveAzkarCounters();
 
-  if (typeof playClickSound === 'function') {
+  const soundEnabled = localStorage.getItem('almuslim_sound_click') !== 'false';
+  const vibrateEnabled = localStorage.getItem('almuslim_vibrate_global') !== 'false';
+
+  if (soundEnabled && typeof playClickSound === 'function') {
     playClickSound();
   }
 
   if (azkarCounters[key] >= targetCount) {
-    if (navigator.vibrate) navigator.vibrate([80, 50, 100]);
+    if (vibrateEnabled && navigator.vibrate) navigator.vibrate([80, 50, 100]);
     showToast('اكتمل هذا الذكر بحمد الله', 'checkCircle');
+    if (azkarHideCompleted) {
+      setTimeout(() => renderAzkarCategory(currentAzkarCategory), 350);
+      return;
+    }
   } else {
-    if (navigator.vibrate) navigator.vibrate(25);
+    if (vibrateEnabled && navigator.vibrate) navigator.vibrate(25);
   }
 
-  renderAzkarCategory(currentAzkarCategory);
+  updateSingleDhikrDOM(key, targetCount, dhikrId);
+}
+
+function resetSingleDhikr(key, targetCount, dhikrId) {
+  delete azkarCounters[key];
+  saveAzkarCounters();
+  updateSingleDhikrDOM(key, targetCount, dhikrId);
 }
 
 function resetAzkarCategory() {

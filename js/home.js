@@ -52,10 +52,11 @@ function loadSavedCity() {
 }
 
 function updateLocationBadge() {
+  const name = currentCoords.name || 'مكة المكرمة';
   const badgeEl = document.getElementById('current-city-name');
-  if (badgeEl) {
-    badgeEl.textContent = currentCoords.name || 'مكة المكرمة';
-  }
+  if (badgeEl) badgeEl.textContent = name;
+  const sidebarCityEl = document.getElementById('sidebar-city-name');
+  if (sidebarCityEl) sidebarCityEl.textContent = name;
 }
 
 function openCitySelector() {
@@ -397,7 +398,7 @@ function loadLastReadQuranBanner() {
           <div class="bookmark-title">متابعة القراءة: سورة ${bookmark.surahName}</div>
           <div class="bookmark-sub">الآية رقم ${bookmark.ayahNumber} • الصفحة ${bookmark.page || 1}</div>
         </div>
-        <button class="bookmark-action-btn" onclick="resumeBookmark(${bookmark.surahNumber}, ${bookmark.ayahIndex || 0})">
+        <button class="bookmark-action-btn" onclick="resumeBookmark()">
           <span>استئناف</span>
           ${getIcon('chevronLeft', '', 16)}
         </button>
@@ -408,10 +409,14 @@ function loadLastReadQuranBanner() {
   }
 }
 
-function resumeBookmark(surahNumber, ayahIndex) {
+function resumeBookmark() {
+  const bookmark = loadData('quranBookmark');
   navigateTo('quran');
-  if (typeof loadSurah === 'function') {
-    loadSurah(surahNumber, ayahIndex);
+  if (!bookmark) return;
+  if (typeof jumpToBookmark === 'function') {
+    jumpToBookmark(bookmark);
+  } else if (typeof loadSurah === 'function') {
+    loadSurah(bookmark.surahNumber, bookmark.ayahIndex || 0);
   }
 }
 

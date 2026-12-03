@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almuslim-v2';
+const CACHE_NAME = 'almuslim-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',

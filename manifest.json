@@ -4,7 +4,7 @@
   "description": "تطبيق إسلامي شامل - مواقيت الصلاة، القرآن الكريم، الأذكار، والمسبحة الإلكترونية",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "dir": "rtl",
   "lang": "ar",
   "theme_color": "#064e3b",

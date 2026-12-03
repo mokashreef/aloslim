@@ -38,7 +38,7 @@ function playClickSound() {
 
 function navigateTo(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .sidebar-nav-item').forEach(n => n.classList.remove('active'));
 
   const targetPage = document.getElementById(`page-${page}`);
   if (targetPage) {
@@ -48,8 +48,9 @@ function navigateTo(page) {
     if (appEl) appEl.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const navItem = document.querySelector(`.nav-item[data-page="${page}"]`);
-  if (navItem) navItem.classList.add('active');
+  document.querySelectorAll(`.nav-item[data-page="${page}"], .sidebar-nav-item[data-page="${page}"]`).forEach(el => {
+    el.classList.add('active');
+  });
 
   localStorage.setItem('almuslim_currentPage', page);
 
@@ -107,27 +108,40 @@ function showToast(text, iconName = 'check') {
   }, 2600);
 }
 
+function updateThemeButtonsUI(isDark) {
+  const toggle = document.getElementById('dark-mode-toggle');
+  if (toggle) toggle.checked = isDark;
+
+  const sidebarThemeLabel = document.getElementById('sidebar-theme-label');
+  const sidebarThemeIcon = document.getElementById('sidebar-theme-icon');
+  if (sidebarThemeLabel) {
+    sidebarThemeLabel.textContent = isDark ? 'المظهر النهاري' : 'المظهر الليلي';
+  }
+  if (sidebarThemeIcon && typeof getIcon === 'function') {
+    sidebarThemeIcon.innerHTML = getIcon(isDark ? 'sun' : 'moon', '', 18);
+  }
+}
+
 function initTheme() {
   const saved = localStorage.getItem('almuslim_theme');
-  const toggle = document.getElementById('dark-mode-toggle');
+  let isDark = false;
 
   if (saved === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    if (toggle) toggle.checked = true;
+    isDark = true;
   } else if (saved === 'light') {
-    document.documentElement.removeAttribute('data-theme');
-    if (toggle) toggle.checked = false;
+    isDark = false;
   } else {
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const hour = new Date().getHours();
-    if (prefersDark || hour >= 19 || hour < 6) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      if (toggle) toggle.checked = true;
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-      if (toggle) toggle.checked = false;
-    }
+    isDark = prefersDark || hour >= 19 || hour < 6;
   }
+
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  updateThemeButtonsUI(isDark);
 }
 
 function toggleDarkMode() {
@@ -135,10 +149,12 @@ function toggleDarkMode() {
   if (isDark) {
     document.documentElement.removeAttribute('data-theme');
     localStorage.setItem('almuslim_theme', 'light');
+    updateThemeButtonsUI(false);
     showToast('تم تفعيل المظهر النهاري', 'sun');
   } else {
     document.documentElement.setAttribute('data-theme', 'dark');
     localStorage.setItem('almuslim_theme', 'dark');
+    updateThemeButtonsUI(true);
     showToast('تم تفعيل المظهر الليلي', 'moon');
   }
 }
@@ -217,7 +233,9 @@ function initApp() {
   const lastPage = localStorage.getItem('almuslim_currentPage') || 'home';
   navigateTo(lastPage);
 
-  if (typeof initHome === 'function') initHome();
+  if (lastPage !== 'home' && typeof initHome === 'function') {
+    initHome();
+  }
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

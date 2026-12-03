@@ -115,46 +115,88 @@ const SURAHS_INDEX = [
   {n:114,name:"الناس",en:"An-Nas",ayahs:6,type:"مكية",page:604}
 ];
 
+const JUZ_INDEX = [
+  { juz: 1, name: "الجزء الأول", surah: "الفاتحة", surahNum: 1, ayah: 1, page: 1 },
+  { juz: 2, name: "الجزء الثاني", surah: "البقرة", surahNum: 2, ayah: 142, page: 22 },
+  { juz: 3, name: "الجزء الثالث", surah: "البقرة", surahNum: 2, ayah: 253, page: 42 },
+  { juz: 4, name: "الجزء الرابع", surah: "آل عمران", surahNum: 3, ayah: 93, page: 62 },
+  { juz: 5, name: "الجزء الخامس", surah: "النساء", surahNum: 4, ayah: 24, page: 82 },
+  { juz: 6, name: "الجزء السادس", surah: "النساء", surahNum: 4, ayah: 148, page: 102 },
+  { juz: 7, name: "الجزء السابع", surah: "المائدة", surahNum: 5, ayah: 82, page: 121 },
+  { juz: 8, name: "الجزء الثامن", surah: "الأنعام", surahNum: 6, ayah: 111, page: 142 },
+  { juz: 9, name: "الجزء التاسع", surah: "الأعراف", surahNum: 7, ayah: 88, page: 162 },
+  { juz: 10, name: "الجزء العاشر", surah: "الأنفال", surahNum: 8, ayah: 41, page: 182 },
+  { juz: 11, name: "الجزء الحادي عشر", surah: "التوبة", surahNum: 9, ayah: 93, page: 201 },
+  { juz: 12, name: "الجزء الثاني عشر", surah: "هود", surahNum: 11, ayah: 6, page: 222 },
+  { juz: 13, name: "الجزء الثالث عشر", surah: "يوسف", surahNum: 12, ayah: 53, page: 242 },
+  { juz: 14, name: "الجزء الرابع عشر", surah: "الحجر", surahNum: 15, ayah: 1, page: 262 },
+  { juz: 15, name: "الجزء الخامس عشر", surah: "الإسراء", surahNum: 17, ayah: 1, page: 282 },
+  { juz: 16, name: "الجزء السادس عشر", surah: "الكهف", surahNum: 18, ayah: 75, page: 302 },
+  { juz: 17, name: "الجزء السابع عشر", surah: "الأنبياء", surahNum: 21, ayah: 1, page: 322 },
+  { juz: 18, name: "الجزء الثامن عشر", surah: "المؤمنون", surahNum: 23, ayah: 1, page: 342 },
+  { juz: 19, name: "الجزء التاسع عشر", surah: "الفرقان", surahNum: 25, ayah: 21, page: 362 },
+  { juz: 20, name: "الجزء العشرون", surah: "النمل", surahNum: 27, ayah: 56, page: 382 },
+  { juz: 21, name: "الجزء الحادي والعشرون", surah: "العنكبوت", surahNum: 29, ayah: 46, page: 402 },
+  { juz: 22, name: "الجزء الثاني والعشرون", surah: "الأحزاب", surahNum: 33, ayah: 31, page: 422 },
+  { juz: 23, name: "الجزء الثالث والعشرون", surah: "يس", surahNum: 36, ayah: 28, page: 442 },
+  { juz: 24, name: "الجزء الرابع والعشرون", surah: "الزمر", surahNum: 39, ayah: 32, page: 462 },
+  { juz: 25, name: "الجزء الخامس والعشرون", surah: "فصلت", surahNum: 41, ayah: 47, page: 482 },
+  { juz: 26, name: "الجزء السادس والعشرون", surah: "الأحقاف", surahNum: 46, ayah: 1, page: 502 },
+  { juz: 27, name: "الجزء السابع والعشرون", surah: "الذاريات", surahNum: 51, ayah: 31, page: 522 },
+  { juz: 28, name: "الجزء الثامن والعشرون", surah: "المجادلة", surahNum: 58, ayah: 1, page: 542 },
+  { juz: 29, name: "الجزء التاسع والعشرون", surah: "الملك", surahNum: 67, ayah: 1, page: 562 },
+  { juz: 30, name: "الجزء الثلاثون", surah: "النبأ", surahNum: 78, ayah: 1, page: 582 }
+];
+
 const OFFLINE_SURAHS = {
   1: [
-    { number: 1, numberInSurah: 1, text: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" },
-    { number: 2, numberInSurah: 2, text: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ" },
-    { number: 3, numberInSurah: 3, text: "الرَّحْمَٰنِ الرَّحِيمِ" },
-    { number: 4, numberInSurah: 4, text: "مَالِكِ يَوْمِ الدِّينِ" },
-    { number: 5, numberInSurah: 5, text: "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ" },
-    { number: 6, numberInSurah: 6, text: "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ" },
-    { number: 7, numberInSurah: 7, text: "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ" }
+    { number: 1, numberInSurah: 1, text: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 2, numberInSurah: 2, text: "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 3, numberInSurah: 3, text: "الرَّحْمَٰنِ الرَّحِيمِ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 4, numberInSurah: 4, text: "مَالِكِ يَوْمِ الدِّينِ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 5, numberInSurah: 5, text: "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 6, numberInSurah: 6, text: "اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ", juz: 1, hizbQuarter: 1, page: 1 },
+    { number: 7, numberInSurah: 7, text: "صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ", juz: 1, hizbQuarter: 1, page: 1 }
   ],
   112: [
-    { number: 6222, numberInSurah: 1, text: "قُلْ هُوَ اللَّهُ أَحَدٌ" },
-    { number: 6223, numberInSurah: 2, text: "اللَّهُ الصَّمَدُ" },
-    { number: 6224, numberInSurah: 3, text: "لَمْ يَلِدْ وَلَمْ يُولَدْ" },
-    { number: 6225, numberInSurah: 4, text: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ" }
+    { number: 6222, numberInSurah: 1, text: "قُلْ هُوَ اللَّهُ أَحَدٌ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6223, numberInSurah: 2, text: "اللَّهُ الصَّمَدُ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6224, numberInSurah: 3, text: "لَمْ يَلِدْ وَلَمْ يُولَدْ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6225, numberInSurah: 4, text: "وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", juz: 30, hizbQuarter: 240, page: 604 }
   ],
   113: [
-    { number: 6226, numberInSurah: 1, text: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ" },
-    { number: 6227, numberInSurah: 2, text: "مِن شَرِّ مَا خَلَقَ" },
-    { number: 6228, numberInSurah: 3, text: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ" },
-    { number: 6229, numberInSurah: 4, text: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ" },
-    { number: 6230, numberInSurah: 5, text: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ" }
+    { number: 6226, numberInSurah: 1, text: "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6227, numberInSurah: 2, text: "مِن شَرِّ مَا خَلَقَ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6228, numberInSurah: 3, text: "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6229, numberInSurah: 4, text: "وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6230, numberInSurah: 5, text: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", juz: 30, hizbQuarter: 240, page: 604 }
   ],
   114: [
-    { number: 6231, numberInSurah: 1, text: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ" },
-    { number: 6232, numberInSurah: 2, text: "مَلِكِ النَّاسِ" },
-    { number: 6233, numberInSurah: 3, text: "إِلَٰهِ النَّاسِ" },
-    { number: 6234, numberInSurah: 4, text: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ" },
-    { number: 6235, numberInSurah: 5, text: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ" },
-    { number: 6236, numberInSurah: 6, text: "مِنَ الْجِنَّةِ وَالنَّاسِ" }
+    { number: 6231, numberInSurah: 1, text: "قُلْ أَعُوذُ بِرَبِّ النَّاسِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6232, numberInSurah: 2, text: "مَلِكِ النَّاسِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6233, numberInSurah: 3, text: "إِلَٰهِ النَّاسِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6234, numberInSurah: 4, text: "مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6235, numberInSurah: 5, text: "الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ", juz: 30, hizbQuarter: 240, page: 604 },
+    { number: 6236, numberInSurah: 6, text: "مِنَ الْجِنَّةِ وَالنَّاسِ", juz: 30, hizbQuarter: 240, page: 604 }
+  ]
+};
+
+const OFFLINE_PAGES = {
+  1: OFFLINE_SURAHS[1].map(a => ({ ...a, surah: { number: 1, name: "سُورَةُ الفَاتِحَةِ", numberOfAyahs: 7 } })),
+  604: [
+    ...OFFLINE_SURAHS[112].map(a => ({ ...a, surah: { number: 112, name: "سُورَةُ الإِخْلَاصِ", numberOfAyahs: 4 } })),
+    ...OFFLINE_SURAHS[113].map(a => ({ ...a, surah: { number: 113, name: "سُورَةُ الفَلَقِ", numberOfAyahs: 5 } })),
+    ...OFFLINE_SURAHS[114].map(a => ({ ...a, surah: { number: 114, name: "سُورَةُ النَّاسِ", numberOfAyahs: 6 } }))
   ]
 };
 
 const QURAN_RECITERS = [
-  { id: 'ar.alafasy', name: 'مشاري راشد العفاسي' },
-  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد (مرتل)' },
-  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي' },
-  { id: 'ar.husary', name: 'محمود خليل الحصري' },
-  { id: 'ar.saaborimahir', name: 'ماهر المعيقلي' },
-  { id: 'ar.abdurrahmaansudais', name: 'عبد الرحمن السديس' },
-  { id: 'ar.ahmedajamy', name: 'أحمد بن علي العجمي' },
-  { id: 'ar.shaatree', name: 'أبو بكر الشاطري' }
+  { id: 'ar.alafasy', name: 'مشاري راشد العفاسي', bitrate: 128 },
+  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد (مرتل)', bitrate: 192 },
+  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي', bitrate: 128 },
+  { id: 'ar.husary', name: 'محمود خليل الحصري', bitrate: 128 },
+  { id: 'ar.mahermuaiqly', name: 'ماهر المعيقلي', bitrate: 128 },
+  { id: 'ar.abdurrahmaansudais', name: 'عبد الرحمن السديس', bitrate: 192 },
+  { id: 'ar.ahmedajamy', name: 'أحمد بن علي العجمي', bitrate: 128 },
+  { id: 'ar.shaatree', name: 'أبو بكر الشاطري', bitrate: 128 }
 ];

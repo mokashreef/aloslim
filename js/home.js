@@ -45,9 +45,18 @@ function initHome() {
 
 function loadSavedCity() {
   const savedCityId = localStorage.getItem('almuslim_selected_city');
+  const savedGps = !savedCityId ? loadData('gpsLocation') : null;
   if (savedCityId && typeof getCityById === 'function') {
     const city = getCityById(savedCityId);
     currentCoords = { lat: city.lat, lng: city.lng, name: `${city.name}، ${city.country}` };
+  } else if (
+    savedGps &&
+    Number.isFinite(Number(savedGps.lat)) &&
+    Number.isFinite(Number(savedGps.lng)) &&
+    Math.abs(Number(savedGps.lat)) <= 90 &&
+    Math.abs(Number(savedGps.lng)) <= 180
+  ) {
+    currentCoords = { lat: Number(savedGps.lat), lng: Number(savedGps.lng), name: 'موقعي الحالي' };
   }
   updateLocationBadge();
 }
@@ -69,6 +78,7 @@ function selectCity(cityId) {
   const city = getCityById(cityId);
   currentCoords = { lat: city.lat, lng: city.lng, name: `${city.name}، ${city.country}` };
   localStorage.setItem('almuslim_selected_city', cityId);
+  localStorage.removeItem('almuslim_gpsLocation');
 
   if (city.method && typeof PrayTimes !== 'undefined') {
     PrayTimes.setMethod(city.method);
@@ -102,6 +112,7 @@ function useGpsLocation() {
         lng: pos.coords.longitude,
         name: 'موقعي الحالي'
       };
+      saveData('gpsLocation', { lat: currentCoords.lat, lng: currentCoords.lng });
       localStorage.removeItem('almuslim_selected_city');
       localStorage.removeItem('almuslim_prayerTimesCache');
       updateLocationBadge();

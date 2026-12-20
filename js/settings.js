@@ -105,7 +105,7 @@ function loadWorshipLogGrid() {
   const container = document.getElementById('worship-log-grid');
   if (!container) return;
 
-  const log = loadData('worshipLogMap', {});
+  const log = loadData('worshipLogMap', {}) || {};
   container.innerHTML = '';
 
   const today = new Date();
@@ -135,17 +135,17 @@ function loadWorshipLogGrid() {
 }
 
 function toggleWorshipDayStatus(dateKey, cellElement) {
-  const log = loadData('worshipLogMap', {});
+  const log = loadData('worshipLogMap', {}) || {};
+  cellElement.classList.remove('level-partial', 'level-full');
 
   if (!log[dateKey]) {
     log[dateKey] = 'partial';
-    cellElement.className = 'worship-day-cell level-partial';
+    cellElement.classList.add('level-partial');
   } else if (log[dateKey] === 'partial') {
     log[dateKey] = 'full';
-    cellElement.className = 'worship-day-cell level-full';
+    cellElement.classList.add('level-full');
   } else {
     delete log[dateKey];
-    cellElement.className = 'worship-day-cell';
   }
 
   saveData('worshipLogMap', log);

@@ -14,6 +14,10 @@ let currentIndexTab = 'surahs';
 let tafsirAyahIndex = 0;
 let quranInitialized = false;
 let verseSearchTimer = null;
+let quranLoadRequestSeq = 0;
+let tafsirRequestSeq = 0;
+let verseSearchRequestSeq = 0;
+let verseSearchNavRequestSeq = 0;
 
 function initQuran() {
   loadQuranPreferences();
@@ -350,8 +354,20 @@ function updateQuranDailyStatsUI() {
   if (pageNumEl) pageNumEl.textContent = `${currentPageNumber}/604`;
 }
 
+function showQuranLoadFailure(message, retryOnclick = '') {
+  const emptyEl = document.getElementById('quran-empty');
+  if (!emptyEl) return;
+  emptyEl.style.display = 'flex';
+  emptyEl.innerHTML = `
+    <div class="empty-icon">${getIcon('warning', '', 36)}</div>
+    <p>${message}</p>
+    ${retryOnclick ? `<button class="bookmark-action-btn" style="margin-top:12px;" onclick="${retryOnclick}">إعادة المحاولة</button>` : ''}
+  `;
+}
+
 function loadPage(pageNum, targetAyahGlobalNum = null, targetSurahNum = null) {
   pageNum = Math.min(Math.max(parseInt(pageNum) || 1, 1), 604);
+  const requestId = ++quranLoadRequestSeq;
   currentPageNumber = pageNum;
   localStorage.setItem('almuslim_lastPage', pageNum);
   recordPageReadToday(pageNum);
@@ -388,24 +404,27 @@ function loadPage(pageNum, targetAyahGlobalNum = null, targetSurahNum = null) {
   fetch(`https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`)
     .then(res => res.json())
     .then(data => {
+      if (requestId !== quranLoadRequestSeq) return;
       if (loadingEl) loadingEl.style.display = 'none';
       if (data.code === 200 && data.data && data.data.ayahs) {
         currentSurahAyahs = data.data.ayahs;
         saveQuranCacheSafe(cacheKey, currentSurahAyahs);
         applyPageMetadata(currentSurahAyahs, pageNum);
         renderPageAyahs(currentSurahAyahs, targetAyahGlobalNum, targetSurahNum);
+      } else {
+        showQuranLoadFailure(
+          `تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.`,
+          `loadPage(${pageNum})`
+        );
       }
     })
     .catch(() => {
+      if (requestId !== quranLoadRequestSeq) return;
       if (loadingEl) loadingEl.style.display = 'none';
-      if (emptyEl) {
-        emptyEl.style.display = 'flex';
-        emptyEl.innerHTML = `
-          <div class="empty-icon">${getIcon('warning', '', 36)}</div>
-          <p>تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.</p>
-          <button class="bookmark-action-btn" style="margin-top:12px;" onclick="loadPage(${pageNum})">إعادة المحاولة</button>
-        `;
-      }
+      showQuranLoadFailure(
+        `تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.`,
+        `loadPage(${pageNum})`
+      );
     });
 }
 
@@ -564,6 +583,7 @@ function scrollQuranToTop() {
 
 function loadSurah(surahNum, targetAyahIndex = null) {
   surahNum = parseInt(surahNum) || 1;
+  const requestId = ++quranLoadRequestSeq;
   currentSurahNumber = surahNum;
   saveData('lastSurah', surahNum);
 
@@ -611,24 +631,20 @@ function loadSurah(surahNum, targetAyahIndex = null) {
   fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/quran-uthmani`)
     .then(res => res.json())
     .then(data => {
+      if (requestId !== quranLoadRequestSeq) return;
       if (loadingEl) loadingEl.style.display = 'none';
       if (data.code === 200 && data.data && data.data.ayahs) {
         currentSurahAyahs = data.data.ayahs;
         saveQuranCacheSafe(cacheKey, currentSurahAyahs);
         renderAyahs(currentSurahAyahs, targetAyahIndex);
+      } else {
+        showQuranLoadFailure('تعذر تحميل السورة. يرجى التحقق من اتصال الإنترنت.');
       }
     })
     .catch(() => {
+      if (requestId !== quranLoadRequestSeq) return;
       if (loadingEl) loadingEl.style.display = 'none';
-      if (!currentSurahAyahs || currentSurahAyahs.length === 0) {
-        if (emptyEl) {
-          emptyEl.style.display = 'flex';
-          emptyEl.innerHTML = `
-            <div class="empty-icon">${getIcon('warning', '', 36)}</div>
-            <p>تعذر تحميل السورة. يرجى التحقق من اتصال الإنترنت.</p>
-          `;
-        }
-      }
+      showQuranLoadFailure('تعذر تحميل السورة. يرجى التحقق من اتصال الإنترنت.');
     });
 }
 
@@ -732,6 +748,7 @@ function hideAyahActionBar() {
 
 function openAyahTafsir(index) {
   if (!currentSurahAyahs[index]) return;
+  const requestId = ++tafsirRequestSeq;
   tafsirAyahIndex = index;
   const ayah = currentSurahAyahs[index];
   const surahMeta = getSurahMetaFromAyah(ayah);
@@ -760,6 +777,7 @@ function openAyahTafsir(index) {
   fetch(`https://api.alquran.cloud/v1/ayah/${ayah.number}/ar.muyassar`)
     .then(res => res.json())
     .then(data => {
+      if (requestId !== tafsirRequestSeq) return;
       if (data.code === 200 && data.data && data.data.text) {
         saveQuranCacheSafe(cacheKey, data.data.text);
         if (bodyEl) bodyEl.textContent = data.data.text;
@@ -768,6 +786,7 @@ function openAyahTafsir(index) {
       }
     })
     .catch(() => {
+      if (requestId !== tafsirRequestSeq) return;
       if (bodyEl) bodyEl.textContent = 'تعذر تحميل التفسير. يرجى التحقق من اتصال الإنترنت.';
     });
 }
@@ -908,6 +927,7 @@ function searchQuranVerses(query) {
 
   const q = query.trim();
   if (verseSearchTimer) clearTimeout(verseSearchTimer);
+  const requestId = ++verseSearchRequestSeq;
 
   if (q.length < 2) {
     container.innerHTML = `<div class="empty-state"><p>اكتب كلمتين أو حرفين على الأقل للبحث في آيات القرآن الكريم.</p></div>`;
@@ -920,6 +940,7 @@ function searchQuranVerses(query) {
     fetch(`https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/quran-simple-clean`)
       .then(res => res.json())
       .then(data => {
+        if (requestId !== verseSearchRequestSeq) return;
         if (data.code === 200 && data.data && data.data.matches && data.data.matches.length > 0) {
           const matches = data.data.matches.slice(0, 35);
           container.innerHTML = `<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">عُثر على ${data.data.count} نتيجة (يُعرض أول ${matches.length}):</div>`;
@@ -934,14 +955,17 @@ function searchQuranVerses(query) {
                 localStorage.setItem('almuslim_quran_view_mode', 'page');
                 updateViewModeUI();
               }
+              const navRequestId = ++verseSearchNavRequestSeq;
               fetch(`https://api.alquran.cloud/v1/ayah/${m.number}/quran-uthmani`)
                 .then(r => r.json())
                 .then(d => {
+                  if (navRequestId !== verseSearchNavRequestSeq) return;
                   const p = d.data?.page || surahMeta.page;
                   loadPage(p, m.number, surahMeta.n);
                   closeModal('surah-list-modal');
                 })
                 .catch(() => {
+                  if (navRequestId !== verseSearchNavRequestSeq) return;
                   loadPage(surahMeta.page, null, surahMeta.n);
                   closeModal('surah-list-modal');
                 });
@@ -957,6 +981,7 @@ function searchQuranVerses(query) {
         }
       })
       .catch(() => {
+        if (requestId !== verseSearchRequestSeq) return;
         container.innerHTML = `<div class="empty-state"><p>تعذر البحث حالياً. تأكد من اتصالك بالإنترنت.</p></div>`;
       });
   }, 450);

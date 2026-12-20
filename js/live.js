@@ -1,6 +1,8 @@
 let liveAudio = new Audio();
 let currentStationId = null;
 let liveInitialized = false;
+let liveIsPlaying = false;
+let livePlayRequestSeq = 0;
 
 const LIVE_STATIONS = [
   {
@@ -88,7 +90,7 @@ function renderLiveStations() {
 
   container.innerHTML = '';
   LIVE_STATIONS.forEach(station => {
-    const isPlaying = currentStationId === station.id && !liveAudio.paused;
+    const isPlaying = currentStationId === station.id && liveIsPlaying;
 
     const card = document.createElement('div');
     card.className = `radio-station-card ${currentStationId === station.id ? 'active' : ''}`;
@@ -117,14 +119,30 @@ function toggleStation(station) {
   const waveform = document.getElementById('live-waveform');
 
   if (currentStationId === station.id) {
+    const requestId = ++livePlayRequestSeq;
     if (liveAudio.paused) {
-      liveAudio.play().catch(() => {});
-      if (waveform) waveform.classList.remove('paused');
+      liveAudio.play()
+        .then(() => {
+          if (requestId !== livePlayRequestSeq || currentStationId !== station.id) return;
+          liveIsPlaying = true;
+          if (heroPlayingTitle) heroPlayingTitle.textContent = station.name;
+          if (waveform) waveform.classList.remove('paused');
+          renderLiveStations();
+        })
+        .catch(() => {
+          if (requestId !== livePlayRequestSeq || currentStationId !== station.id) return;
+          liveIsPlaying = false;
+          if (heroPlayingTitle) heroPlayingTitle.textContent = 'تعذر تشغيل البث';
+          if (waveform) waveform.classList.add('paused');
+          showToast('تعذر الاتصال بالبث المباشر. حاول لاحقاً.', 'warning');
+          renderLiveStations();
+        });
     } else {
       liveAudio.pause();
+      liveIsPlaying = false;
       if (waveform) waveform.classList.add('paused');
+      renderLiveStations();
     }
-    renderLiveStations();
     return;
   }
 
@@ -132,26 +150,37 @@ function toggleStation(station) {
     quranAudio.pause();
   }
 
+  const requestId = ++livePlayRequestSeq;
   liveAudio.pause();
+  liveIsPlaying = false;
   currentStationId = station.id;
   liveAudio.src = station.url;
+  renderLiveStations();
 
   const slider = document.getElementById('live-volume-slider');
   if (slider) liveAudio.volume = slider.value / 100;
 
   liveAudio.play()
     .then(() => {
+      if (requestId !== livePlayRequestSeq || currentStationId !== station.id) return;
+      liveIsPlaying = true;
       if (heroPlayingTitle) heroPlayingTitle.textContent = station.name;
       if (waveform) waveform.classList.remove('paused');
       renderLiveStations();
       showToast(`تم بدء البث: ${station.name}`, 'radio');
     })
     .catch(() => {
-      showToast('تعذر الاتصال بالبث المباشر. حاول لاحقاً.', 'warning');
+      if (requestId !== livePlayRequestSeq || currentStationId !== station.id) return;
+      liveIsPlaying = false;
+      if (heroPlayingTitle) heroPlayingTitle.textContent = 'تعذر تشغيل البث';
       if (waveform) waveform.classList.add('paused');
+      showToast('تعذر الاتصال بالبث المباشر. حاول لاحقاً.', 'warning');
+      renderLiveStations();
     });
 
   liveAudio.onerror = () => {
+    if (currentStationId !== station.id) return;
+    liveIsPlaying = false;
     showToast('انقطع البث أو الخادم غير متاح', 'warning');
     if (waveform) waveform.classList.add('paused');
     renderLiveStations();

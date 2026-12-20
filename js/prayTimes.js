@@ -137,9 +137,9 @@ const PrayTimes = (function () {
       return asrJuristic;
     },
 
-    getTimes(date, coords, timezoneOffsetHours) {
-      const lat = coords.latitude || coords.lat || 21.4225;
-      const lng = coords.longitude || coords.lng || 39.8262;
+    getTimes(date, coords = {}, timezoneOffsetHours) {
+      const lat = coords.latitude ?? coords.lat ?? 21.4225;
+      const lng = coords.longitude ?? coords.lng ?? 39.8262;
 
       const year = date.getFullYear();
       const month = date.getMonth() + 1;

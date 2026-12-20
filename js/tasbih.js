@@ -25,21 +25,30 @@ function initTasbih() {
 }
 
 function loadTasbihState() {
-  const saved = loadData('tasbihState', {
-    count: 0,
-    target: 33,
-    cycles: 0,
-    dhikrIndex: 0,
-    sound: true,
-    vibrate: true
-  });
+  const saved = loadData('tasbihState', {}) || {};
+  const validIndex =
+    Number.isInteger(saved.dhikrIndex) && saved.dhikrIndex >= 0 && saved.dhikrIndex < TASBIH_PRESETS.length
+      ? saved.dhikrIndex
+      : 0;
+  const validTarget =
+    typeof saved.target === 'number' && Number.isFinite(saved.target) && saved.target >= 0
+      ? saved.target
+      : TASBIH_PRESETS[validIndex].target;
+  const validCount =
+    typeof saved.count === 'number' && Number.isFinite(saved.count) && saved.count >= 0
+      ? Math.floor(saved.count)
+      : 0;
+  const validCycles =
+    typeof saved.cycles === 'number' && Number.isFinite(saved.cycles) && saved.cycles >= 0
+      ? Math.floor(saved.cycles)
+      : 0;
 
-  tasbihCount = saved.count || 0;
-  tasbihTarget = saved.target !== undefined ? saved.target : 33;
-  tasbihCycles = saved.cycles || 0;
-  currentTasbihDhikrIndex = saved.dhikrIndex || 0;
-  tasbihSoundEnabled = saved.sound !== undefined ? saved.sound : true;
-  tasbihVibrateEnabled = saved.vibrate !== undefined ? saved.vibrate : true;
+  tasbihCount = validCount;
+  tasbihTarget = validTarget;
+  tasbihCycles = validCycles;
+  currentTasbihDhikrIndex = validIndex;
+  tasbihSoundEnabled = saved.sound !== undefined ? Boolean(saved.sound) : true;
+  tasbihVibrateEnabled = saved.vibrate !== undefined ? Boolean(saved.vibrate) : true;
 
   updateTasbihStats();
 }
@@ -71,25 +80,36 @@ function renderTasbihPresets() {
 }
 
 function onTasbihDhikrChange(index) {
-  currentTasbihDhikrIndex = parseInt(index);
+  const parsed = parseInt(index, 10);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed >= TASBIH_PRESETS.length) {
+    return;
+  }
+  currentTasbihDhikrIndex = parsed;
   const preset = TASBIH_PRESETS[currentTasbihDhikrIndex];
   tasbihTarget = preset.target;
   tasbihCount = 0;
   tasbihCycles = 0;
 
+  const select = document.getElementById('tasbih-preset-select');
+  if (select) select.value = String(currentTasbihDhikrIndex);
+
   saveTasbihState();
   updateTasbihUI();
 }
 
+function syncTasbihTargetPills() {
+  document.querySelectorAll('.target-pill').forEach(btn => {
+    btn.classList.toggle('active', parseInt(btn.dataset.target, 10) === tasbihTarget);
+  });
+}
+
 function setTasbihTarget(targetNum) {
-  tasbihTarget = targetNum;
+  const parsed = parseInt(targetNum, 10);
+  tasbihTarget = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
   tasbihCount = 0;
   tasbihCycles = 0;
 
-  document.querySelectorAll('.target-pill').forEach(btn => {
-    btn.classList.toggle('active', parseInt(btn.dataset.target) === targetNum);
-  });
-
+  syncTasbihTargetPills();
   saveTasbihState();
   updateTasbihUI();
 }
@@ -178,6 +198,7 @@ function updateTasbihUI() {
   }
 
   updateTasbihControlsUI();
+  syncTasbihTargetPills();
   updateTasbihStats();
 }
 

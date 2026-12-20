@@ -18,6 +18,11 @@ let quranLoadRequestSeq = 0;
 let tafsirRequestSeq = 0;
 let verseSearchRequestSeq = 0;
 let verseSearchNavRequestSeq = 0;
+let audioAutoAdvanceToken = 0;
+
+function cancelAudioAutoAdvance() {
+  audioAutoAdvanceToken++;
+}
 
 function initQuran() {
   loadQuranPreferences();
@@ -390,7 +395,7 @@ function loadPage(pageNum, targetAyahGlobalNum = null, targetSurahNum = null) {
     currentSurahAyahs = cachedPage;
     applyPageMetadata(cachedPage, pageNum);
     renderPageAyahs(cachedPage, targetAyahGlobalNum, targetSurahNum);
-    return;
+    return Promise.resolve(true);
   }
 
   if (typeof OFFLINE_PAGES !== 'undefined' && OFFLINE_PAGES[pageNum]) {
@@ -398,33 +403,35 @@ function loadPage(pageNum, targetAyahGlobalNum = null, targetSurahNum = null) {
     currentSurahAyahs = OFFLINE_PAGES[pageNum];
     applyPageMetadata(currentSurahAyahs, pageNum);
     renderPageAyahs(currentSurahAyahs, targetAyahGlobalNum, targetSurahNum);
-    return;
+    return Promise.resolve(true);
   }
 
-  fetch(`https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`)
+  return fetch(`https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`)
     .then(res => res.json())
     .then(data => {
-      if (requestId !== quranLoadRequestSeq) return;
+      if (requestId !== quranLoadRequestSeq) return false;
       if (loadingEl) loadingEl.style.display = 'none';
       if (data.code === 200 && data.data && data.data.ayahs) {
         currentSurahAyahs = data.data.ayahs;
         saveQuranCacheSafe(cacheKey, currentSurahAyahs);
         applyPageMetadata(currentSurahAyahs, pageNum);
         renderPageAyahs(currentSurahAyahs, targetAyahGlobalNum, targetSurahNum);
-      } else {
-        showQuranLoadFailure(
-          `تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.`,
-          `loadPage(${pageNum})`
-        );
+        return true;
       }
+      showQuranLoadFailure(
+        `تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.`,
+        `loadPage(${pageNum})`
+      );
+      return false;
     })
     .catch(() => {
-      if (requestId !== quranLoadRequestSeq) return;
+      if (requestId !== quranLoadRequestSeq) return false;
       if (loadingEl) loadingEl.style.display = 'none';
       showQuranLoadFailure(
         `تعذر تحميل الصفحة ${pageNum}. يرجى التحقق من اتصال الإنترنت.`,
         `loadPage(${pageNum})`
       );
+      return false;
     });
 }
 
@@ -582,6 +589,7 @@ function scrollQuranToTop() {
 }
 
 function loadSurah(surahNum, targetAyahIndex = null) {
+  cancelAudioAutoAdvance();
   surahNum = parseInt(surahNum) || 1;
   const requestId = ++quranLoadRequestSeq;
   currentSurahNumber = surahNum;
@@ -1028,6 +1036,7 @@ function playFromAyah(index) {
 }
 
 function playCurrentAyah() {
+  cancelAudioAutoAdvance();
   if (!currentSurahAyahs[currentAyahIndex]) return;
 
   const ayah = currentSurahAyahs[currentAyahIndex];
@@ -1072,15 +1081,20 @@ function playCurrentAyah() {
       currentAyahIndex++;
       playCurrentAyah();
     } else if (quranViewMode === 'page' && currentPageNumber < 604) {
-      // Auto advance to next Mushaf page and continue recitation
+      // Auto advance to next Mushaf page and continue recitation once it has loaded.
       const nextP = currentPageNumber + 1;
-      loadPage(nextP);
-      setTimeout(() => {
-        if (currentSurahAyahs.length > 0) {
-          currentAyahIndex = 0;
-          playCurrentAyah();
+      cancelAudioAutoAdvance();
+      const advanceToken = audioAutoAdvanceToken;
+      loadPage(nextP).then((loaded) => {
+        if (advanceToken !== audioAutoAdvanceToken) return;
+        if (!loaded || !isAudioPlaying) {
+          isAudioPlaying = false;
+          updatePlayButtonIcon(false);
+          return;
         }
-      }, 900);
+        currentAyahIndex = 0;
+        playCurrentAyah();
+      });
     } else {
       isAudioPlaying = false;
       updatePlayButtonIcon(false);
@@ -1095,6 +1109,7 @@ function playCurrentAyah() {
 }
 
 function toggleAudioPlay() {
+  cancelAudioAutoAdvance();
   if (isAudioPlaying) {
     quranAudio.pause();
     isAudioPlaying = false;
@@ -1157,6 +1172,7 @@ function toggleAudioRepeat() {
 }
 
 function closeAudioPlayer() {
+  cancelAudioAutoAdvance();
   quranAudio.pause();
   isAudioPlaying = false;
   const player = document.getElementById('quran-audio-player');

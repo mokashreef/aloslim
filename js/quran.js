@@ -857,7 +857,21 @@ function renderBookmarksListModal() {
 function deleteBookmark(ayahGlobalNum) {
   const list = loadData('quranBookmarksList', []).filter(b => b.ayahGlobalNumber !== ayahGlobalNum);
   saveData('quranBookmarksList', list);
+
+  const currentBookmark = loadData('quranBookmark');
+  if (currentBookmark && currentBookmark.ayahGlobalNumber === ayahGlobalNum) {
+    if (list.length > 0) {
+      saveData('quranBookmark', list[0]);
+    } else {
+      localStorage.removeItem('almuslim_quranBookmark');
+    }
+  }
+
   renderBookmarksListModal();
+  updateQuranBookmarkBanner();
+  if (typeof loadLastReadQuranBanner === 'function') {
+    loadLastReadQuranBanner();
+  }
   showToast('تم حذف العلامة المرجعية', 'trash');
 }
 

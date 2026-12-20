@@ -3,6 +3,8 @@ let qiblaDistanceKm = 0;
 let currentHeading = 0;
 let hasOrientationSensor = false;
 let orientationListenerActive = false;
+let orientationHandler = null;
+let orientationNoticeTimer = null;
 
 const KAABA_LAT = 21.422487;
 const KAABA_LNG = 39.826206;
@@ -86,7 +88,7 @@ function renderQiblaInfo(locationLabel) {
   if (distanceEl) distanceEl.textContent = `${qiblaDistanceKm.toLocaleString('ar-EG')} كم`;
   if (statusEl) statusEl.textContent = `محسوبة بدقة من: ${locationLabel}`;
 
-  if (needleEl && !orientationListenerActive) {
+  if (needleEl && !hasOrientationSensor) {
     needleEl.style.transform = `rotate(${qiblaBearing}deg)`;
   }
 }
@@ -113,53 +115,84 @@ function requestSensorPermission() {
   }
 }
 
+function showCompassSensorNotice() {
+  const sensorNotice = document.getElementById('compass-sensor-notice');
+  if (sensorNotice) sensorNotice.style.display = 'block';
+}
+
 function startOrientationSensor() {
   if (orientationListenerActive) return;
+
+  if (!window.DeviceOrientationEvent) {
+    showCompassSensorNotice();
+    return;
+  }
+
+  orientationListenerActive = true;
+  hasOrientationSensor = false;
 
   const handleOrientation = (e) => {
     let heading = null;
 
-    if (e.webkitCompassHeading !== undefined) {
+    if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
       heading = e.webkitCompassHeading;
-    } else if (e.alpha !== null) {
-      heading = 360 - e.alpha;
+    } else if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
+      heading = (360 - e.alpha) % 360;
     }
 
-    if (heading !== null && !isNaN(heading)) {
-      hasOrientationSensor = true;
-      orientationListenerActive = true;
-      currentHeading = heading;
+    if (heading === null) return;
 
-      const compassRing = document.getElementById('compass-dial-ring');
-      const qiblaNeedle = document.getElementById('qibla-compass-needle');
-      const headingValueEl = document.getElementById('compass-live-heading');
-      const sensorNotice = document.getElementById('compass-sensor-notice');
+    hasOrientationSensor = true;
+    currentHeading = heading;
 
-      if (compassRing) {
-        compassRing.style.transform = `rotate(${-heading}deg)`;
-      }
-      if (qiblaNeedle) {
-        const needleAngle = qiblaBearing - heading;
-        qiblaNeedle.style.transform = `rotate(${needleAngle}deg)`;
-      }
-      if (headingValueEl) {
-        headingValueEl.textContent = `${Math.round(heading)}°`;
-      }
-      if (sensorNotice) {
-        sensorNotice.style.display = 'none';
-      }
+    if (orientationNoticeTimer) {
+      clearTimeout(orientationNoticeTimer);
+      orientationNoticeTimer = null;
+    }
+
+    const compassRing = document.getElementById('compass-dial-ring');
+    const qiblaNeedle = document.getElementById('qibla-compass-needle');
+    const headingValueEl = document.getElementById('compass-live-heading');
+    const sensorNotice = document.getElementById('compass-sensor-notice');
+
+    if (compassRing) {
+      compassRing.style.transform = `rotate(${-heading}deg)`;
+    }
+    if (qiblaNeedle) {
+      const needleAngle = qiblaBearing - heading;
+      qiblaNeedle.style.transform = `rotate(${needleAngle}deg)`;
+    }
+    if (headingValueEl) {
+      headingValueEl.textContent = `اتجاه الهاتف: ${Math.round(heading)}°`;
+    }
+    if (sensorNotice) {
+      sensorNotice.style.display = 'none';
     }
   };
 
-  if (window.DeviceOrientationEvent) {
-    window.addEventListener('deviceorientation', handleOrientation, true);
-    window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+  orientationHandler = handleOrientation;
+  window.addEventListener('deviceorientation', handleOrientation, true);
+  window.addEventListener('deviceorientationabsolute', handleOrientation, true);
 
-    setTimeout(() => {
-      if (!hasOrientationSensor) {
-        const sensorNotice = document.getElementById('compass-sensor-notice');
-        if (sensorNotice) sensorNotice.style.display = 'block';
-      }
-    }, 2000);
+  orientationNoticeTimer = setTimeout(() => {
+    orientationNoticeTimer = null;
+    if (!hasOrientationSensor) {
+      showCompassSensorNotice();
+    }
+  }, 2000);
+}
+
+function stopOrientationSensor() {
+  if (orientationHandler) {
+    window.removeEventListener('deviceorientation', orientationHandler, true);
+    window.removeEventListener('deviceorientationabsolute', orientationHandler, true);
+    orientationHandler = null;
+  }
+  orientationListenerActive = false;
+  hasOrientationSensor = false;
+
+  if (orientationNoticeTimer) {
+    clearTimeout(orientationNoticeTimer);
+    orientationNoticeTimer = null;
   }
 }

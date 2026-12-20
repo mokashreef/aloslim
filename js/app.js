@@ -54,6 +54,10 @@ function navigateTo(page) {
 
   localStorage.setItem('almuslim_currentPage', page);
 
+  if (page !== 'more' && typeof stopOrientationSensor === 'function') {
+    stopOrientationSensor();
+  }
+
   if (page === 'home' && typeof initHome === 'function') initHome();
   if (page === 'quran' && typeof initQuran === 'function') initQuran();
   if (page === 'azkar' && typeof initAzkar === 'function') initAzkar();

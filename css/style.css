@@ -1505,6 +1505,13 @@ body {
   color: var(--text-muted);
 }
 
+.compass-heading-readout {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-height: 1.2em;
+}
+
 .qibla-sensor-notice {
   font-size: 0.78rem;
   color: var(--text-muted);

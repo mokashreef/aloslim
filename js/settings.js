@@ -1,17 +1,21 @@
 let settingsInitialized = false;
 
 function initSettings() {
-  if (settingsInitialized) return;
-  settingsInitialized = true;
+  if (!settingsInitialized) {
+    settingsInitialized = true;
 
-  loadPrayerMethodOptions();
-  loadIntentionNote();
-  loadWorshipLogGrid();
-  loadSettingToggles();
-  renderSettingsIcons();
+    loadPrayerMethodOptions();
+    loadIntentionNote();
+    loadWorshipLogGrid();
+    loadSettingToggles();
+    renderSettingsIcons();
+
+    if (typeof initQibla === 'function') initQibla();
+  } else if (typeof startOrientationSensor === 'function') {
+    startOrientationSensor();
+  }
 
   if (typeof initLive === 'function') initLive();
-  if (typeof initQibla === 'function') initQibla();
 }
 
 function renderSettingsIcons() {

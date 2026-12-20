@@ -30,6 +30,7 @@ function autoSelectAzkarCategory() {
 function renderAzkarCategoryTabs() {
   const container = document.getElementById('azkar-categories-container');
   if (!container || typeof AZKAR_CATEGORIES === 'undefined') return;
+  ensureAzkarDayCurrent();
 
   container.innerHTML = '';
   AZKAR_CATEGORIES.forEach(cat => {
@@ -90,6 +91,16 @@ function saveAzkarCounters() {
   saveData('azkarCountersToday', azkarCounters);
 }
 
+function ensureAzkarDayCurrent() {
+  const today = new Date().toDateString();
+  if (azkarCounters.date !== today) {
+    azkarCounters = { date: today };
+    saveAzkarCounters();
+    return true;
+  }
+  return false;
+}
+
 function updateAzkarProgressSummary() {
   const azkarList = HISN_AZKAR[currentAzkarCategory] || [];
   const total = azkarList.length;
@@ -114,6 +125,9 @@ function updateAzkarProgressSummary() {
 function renderAzkarCategory(categoryId) {
   const container = document.getElementById('azkar-cards-container');
   if (!container || typeof HISN_AZKAR === 'undefined') return;
+  if (ensureAzkarDayCurrent()) {
+    renderAzkarCategoryTabs();
+  }
 
   container.innerHTML = '';
   const allList = HISN_AZKAR[categoryId] || [];
@@ -242,6 +256,11 @@ function updateSingleDhikrDOM(key, targetCount, dhikrId) {
 }
 
 function incrementAzkar(key, targetCount, dhikrId) {
+  if (ensureAzkarDayCurrent()) {
+    renderAzkarCategoryTabs();
+    renderAzkarCategory(currentAzkarCategory);
+  }
+
   const current = azkarCounters[key] || 0;
   if (current >= targetCount) return;
 
@@ -270,17 +289,27 @@ function incrementAzkar(key, targetCount, dhikrId) {
 }
 
 function resetSingleDhikr(key, targetCount, dhikrId) {
+  const rolledOver = ensureAzkarDayCurrent();
   delete azkarCounters[key];
   saveAzkarCounters();
-  updateSingleDhikrDOM(key, targetCount, dhikrId);
+  if (rolledOver) {
+    renderAzkarCategoryTabs();
+    renderAzkarCategory(currentAzkarCategory);
+  } else {
+    updateSingleDhikrDOM(key, targetCount, dhikrId);
+  }
 }
 
 function resetAzkarCategory() {
+  const rolledOver = ensureAzkarDayCurrent();
   const azkarList = HISN_AZKAR[currentAzkarCategory] || [];
   azkarList.forEach(dhikr => {
     delete azkarCounters[`${currentAzkarCategory}_${dhikr.id}`];
   });
   saveAzkarCounters();
+  if (rolledOver) {
+    renderAzkarCategoryTabs();
+  }
   renderAzkarCategory(currentAzkarCategory);
   showToast('تمت إعادة تعيين أذكار هذا القسم', 'refresh');
 }

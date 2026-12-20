@@ -265,22 +265,40 @@ function setSurahTypeFilter(filterType) {
 }
 
 function saveQuranCacheSafe(key, value) {
+  const storageKey = `almuslim_${key}`;
+  const serialized = JSON.stringify(value);
+
   try {
-    saveData(key, value);
+    localStorage.setItem(storageKey, serialized);
+    return;
   } catch (e) {
-    // Prune older cached pages/surahs if storage quota is reached
-    try {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith('almuslim_quran_page_') || k.startsWith('almuslim_quran_surah_'))) {
-          keysToRemove.push(k);
-        }
-      }
-      keysToRemove.slice(0, 10).forEach(k => localStorage.removeItem(k));
-      saveData(key, value);
-    } catch (err) {}
+    // Quota reached: prune cached pages/surahs/tafsir one at a time and retry.
   }
+
+  try {
+    const cachePrefixes = [
+      'almuslim_quran_page_',
+      'almuslim_quran_surah_',
+      'almuslim_tafsir_muyassar_'
+    ];
+    const cacheKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k !== storageKey && cachePrefixes.some(prefix => k.startsWith(prefix))) {
+        cacheKeys.push(k);
+      }
+    }
+
+    for (const cacheKey of cacheKeys) {
+      localStorage.removeItem(cacheKey);
+      try {
+        localStorage.setItem(storageKey, serialized);
+        return;
+      } catch (retryErr) {
+        // Still not enough space; keep pruning older cache entries.
+      }
+    }
+  } catch (pruneErr) {}
 }
 
 function stripBismillah(text) {

@@ -1,6 +1,7 @@
 let prayerTimesData = null;
 let countdownInterval = null;
 let lastPrayerAlert = '';
+let prayerTimesRequestSeq = 0;
 let currentCoords = { lat: 21.4225, lng: 39.8262, name: 'مكة المكرمة' };
 
 const PRAYER_NAMES = {
@@ -147,6 +148,7 @@ function filterCities(query) {
 function fetchPrayerTimes() {
   const today = new Date();
   const dateKey = today.toDateString();
+  const requestId = ++prayerTimesRequestSeq;
 
   const savedMethod = localStorage.getItem('almuslim_prayer_method') || 'Makkah';
   const savedMadhab = localStorage.getItem('almuslim_madhab') || '0';
@@ -163,6 +165,7 @@ function fetchPrayerTimes() {
       hijri: getCalculatedHijriDate(today)
     };
 
+    lastPrayerAlert = '';
     displayPrayerTimes(prayerTimesData);
     startCountdown();
   }
@@ -178,6 +181,8 @@ function fetchPrayerTimes() {
   fetch(url)
     .then(res => res.json())
     .then(data => {
+      // Ignore a slower response from an older city/method request.
+      if (requestId !== prayerTimesRequestSeq) return;
       if (data.code === 200 && data.data) {
         const timings = data.data.timings;
         const hijri = data.data.date.hijri;
@@ -200,6 +205,7 @@ function fetchPrayerTimes() {
         };
 
         saveData('prayerTimesCache', prayerTimesData);
+        lastPrayerAlert = '';
         displayPrayerTimes(prayerTimesData);
         startCountdown();
       }
@@ -333,20 +339,30 @@ function startCountdown() {
   if (countdownInterval) clearInterval(countdownInterval);
 
   function tick() {
+    // A tab left open past midnight would otherwise keep yesterday's times.
+    if (prayerTimesData && prayerTimesData.date && prayerTimesData.date !== new Date().toDateString()) {
+      fetchPrayerTimes();
+    }
+
     const schedule = getPrayerScheduleInfo();
     if (!schedule || !schedule.nextPrayer) return;
 
     const now = new Date();
-    const diff = schedule.nextPrayer.date - now;
 
-    if (diff <= 0) {
-      if (lastPrayerAlert !== schedule.nextPrayer.key) {
-        lastPrayerAlert = schedule.nextPrayer.key;
-        showKhushoo(schedule.nextPrayer.name);
-        highlightCurrentPrayer();
+    // Alert when a prayer has just entered: the current prayer changed between ticks.
+    const currentKey = schedule.currentPrayer ? schedule.currentPrayer.key : '';
+    if (!lastPrayerAlert) {
+      lastPrayerAlert = currentKey;
+    } else if (currentKey && currentKey !== lastPrayerAlert) {
+      lastPrayerAlert = currentKey;
+      if (currentKey !== 'Sunrise') {
+        showKhushoo(PRAYER_NAMES[currentKey]);
       }
-      return;
+      highlightCurrentPrayer();
     }
+
+    const diff = schedule.nextPrayer.date - now;
+    if (diff <= 0) return;
 
     const totalSeconds = Math.floor(diff / 1000);
     const hours = Math.floor(totalSeconds / 3600);

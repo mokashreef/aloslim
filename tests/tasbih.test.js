@@ -49,10 +49,13 @@ function createElement(id) {
   };
 }
 
-function createEnv(savedState) {
+function createEnv(savedState, rawStorage = {}) {
   const storage = new Map();
   if (savedState !== undefined) {
     storage.set('almuslim_tasbihState', typeof savedState === 'string' ? savedState : JSON.stringify(savedState));
+  }
+  for (const [key, value] of Object.entries(rawStorage)) {
+    storage.set(key, value);
   }
 
   const elements = new Map();
@@ -174,4 +177,52 @@ test('corrupt saved JSON does not break tasbih initialisation', () => {
   assert.doesNotThrow(() => env.context.initTasbih());
   assert.deepEqual(env.activeTargets(), ['33']);
   assert.equal(env.elements.get('tasbih-count-display').textContent, 0);
+});
+
+test('null, primitive or array tasbih state falls back to defaults', () => {
+  for (const raw of ['null', '"foo"', '42', 'true', '[]']) {
+    const env = createEnv(raw);
+    assert.doesNotThrow(() => env.context.initTasbih(), raw);
+    assert.equal(env.elements.get('tasbih-count-display').textContent, 0, raw);
+    assert.equal(env.elements.get('tasbih-target-display').textContent, 33, raw);
+    assert.equal(env.elements.get('tasbih-cycles-display').textContent, 0, raw);
+    assert.deepEqual(env.activeTargets(), ['33'], raw);
+  }
+});
+
+test('null, primitive or array daily stats do not crash and a tap rewrites a valid object', () => {
+  for (const raw of ['null', '"foo"', '42', 'true', '[]']) {
+    const env = createEnv(undefined, { almuslim_dailyTasbihStats: raw });
+    assert.doesNotThrow(() => env.context.initTasbih(), raw);
+    assert.equal(env.elements.get('tasbih-today-total').textContent, 0, raw);
+
+    assert.doesNotThrow(() => env.context.handleTasbihTap(), raw);
+    assert.equal(env.elements.get('tasbih-today-total').textContent, 1, raw);
+    const saved = JSON.parse(env.storage.get('almuslim_dailyTasbihStats'));
+    assert.equal(saved.date, new Date().toDateString(), raw);
+    assert.equal(saved.total, 1, raw);
+  }
+});
+
+test('invalid daily total is reset and fractional values are floored', () => {
+  const today = new Date().toDateString();
+  for (const total of ['oops', null, -5, true]) {
+    const env = createEnv(undefined, {
+      almuslim_dailyTasbihStats: JSON.stringify({ date: today, total })
+    });
+    env.context.initTasbih();
+    assert.equal(env.elements.get('tasbih-today-total').textContent, 0, String(total));
+    env.context.handleTasbihTap();
+    assert.equal(env.elements.get('tasbih-today-total').textContent, 1, String(total));
+  }
+
+  const env = createEnv(
+    { count: 2.9, target: 33.5, cycles: 1.9, dhikrIndex: 0 },
+    { almuslim_dailyTasbihStats: JSON.stringify({ date: today, total: 2.9 }) }
+  );
+  env.context.initTasbih();
+  assert.equal(env.elements.get('tasbih-count-display').textContent, 2);
+  assert.equal(env.elements.get('tasbih-target-display').textContent, 33);
+  assert.equal(env.elements.get('tasbih-cycles-display').textContent, 1);
+  assert.equal(env.elements.get('tasbih-today-total').textContent, 2);
 });

@@ -24,31 +24,40 @@ function initTasbih() {
   updateTasbihUI();
 }
 
+// Stored JSON can be corrupted into null, a primitive or an array even though
+// it parses fine; coerce anything that is not a plain object to defaults.
+function coerceStoredObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+}
+
+function validNonNegativeInteger(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.floor(value)
+    : fallback;
+}
+
+function loadDailyTasbihStats() {
+  const today = new Date().toDateString();
+  const stats = coerceStoredObject(loadData('dailyTasbihStats', { date: today, total: 0 }));
+  if (stats.date !== today) {
+    return { date: today, total: 0 };
+  }
+  return { date: today, total: validNonNegativeInteger(stats.total, 0) };
+}
+
 function loadTasbihState() {
-  const saved = loadData('tasbihState', {}) || {};
+  const saved = coerceStoredObject(loadData('tasbihState', {}));
   const validIndex =
     Number.isInteger(saved.dhikrIndex) && saved.dhikrIndex >= 0 && saved.dhikrIndex < TASBIH_PRESETS.length
       ? saved.dhikrIndex
       : 0;
-  const validTarget =
-    typeof saved.target === 'number' && Number.isFinite(saved.target) && saved.target >= 0
-      ? saved.target
-      : TASBIH_PRESETS[validIndex].target;
-  const validCount =
-    typeof saved.count === 'number' && Number.isFinite(saved.count) && saved.count >= 0
-      ? Math.floor(saved.count)
-      : 0;
-  const validCycles =
-    typeof saved.cycles === 'number' && Number.isFinite(saved.cycles) && saved.cycles >= 0
-      ? Math.floor(saved.cycles)
-      : 0;
 
-  tasbihCount = validCount;
-  tasbihTarget = validTarget;
-  tasbihCycles = validCycles;
+  tasbihCount = validNonNegativeInteger(saved.count, 0);
+  tasbihTarget = validNonNegativeInteger(saved.target, TASBIH_PRESETS[validIndex].target);
+  tasbihCycles = validNonNegativeInteger(saved.cycles, 0);
   currentTasbihDhikrIndex = validIndex;
-  tasbihSoundEnabled = saved.sound !== undefined ? Boolean(saved.sound) : true;
-  tasbihVibrateEnabled = saved.vibrate !== undefined ? Boolean(saved.vibrate) : true;
+  tasbihSoundEnabled = typeof saved.sound === 'boolean' ? saved.sound : true;
+  tasbihVibrateEnabled = typeof saved.vibrate === 'boolean' ? saved.vibrate : true;
 
   updateTasbihStats();
 }
@@ -217,13 +226,7 @@ function updateTasbihControlsUI() {
 }
 
 function recordDailyTasbih() {
-  const today = new Date().toDateString();
-  const stats = loadData('dailyTasbihStats', { date: today, total: 0 });
-
-  if (stats.date !== today) {
-    stats.date = today;
-    stats.total = 0;
-  }
+  const stats = loadDailyTasbihStats();
 
   stats.total++;
   saveData('dailyTasbihStats', stats);
@@ -231,10 +234,9 @@ function recordDailyTasbih() {
 }
 
 function updateTasbihStats() {
-  const today = new Date().toDateString();
-  const stats = loadData('dailyTasbihStats', { date: today, total: 0 });
+  const stats = loadDailyTasbihStats();
   const totalEl = document.getElementById('tasbih-today-total');
   if (totalEl) {
-    totalEl.textContent = stats.date === today ? stats.total : 0;
+    totalEl.textContent = stats.total;
   }
 }
